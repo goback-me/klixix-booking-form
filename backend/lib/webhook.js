@@ -54,10 +54,14 @@ export function buildWebhookFields(payload) {
   fields['Booking Note'] = toStr(payload.booking_note)
   fields.Alert = toStr(payload.alert)
   fields['Is Flexible'] = toStr(payload.is_flexible)
+  // Where the booking came from (paid_landing / main_site / direct) and which landing page.
+  fields['Booking Entry Point'] = toStr(payload.booking_entry_point)
+  fields['Landing Page'] = toStr(payload.landing_page_type)
 
-  // UTM/ad params (always include, even if empty)
+  // UTM/ad params and Google Ads click ids (always include, even if empty)
   const utmKeys = [
-    'utm_source','utm_medium','utm_campaign','utm_content','utm_ad','utm_term','matchtype','utm_device','utm_GeoLoc','utm_placement','utm_network','utm_campaign_id','utm_adgroupid','ad_id'
+    'utm_source','utm_medium','utm_campaign','utm_content','utm_ad','utm_term','matchtype','utm_device','utm_GeoLoc','utm_placement','utm_network','utm_campaign_id','utm_adgroupid','ad_id',
+    'gclid','gbraid','wbraid'
   ]
   utmKeys.forEach((key) => {
     fields[key] = toStr(payload[key])
@@ -96,6 +100,8 @@ export function buildWebhookFields(payload) {
   fields.alert = toStr(payload.alert)
   fields.service_addons = serviceAddons.join(', ')
   fields.is_flexible = toStr(payload.is_flexible)
+  fields.booking_entry_point = toStr(payload.booking_entry_point)
+  fields.landing_page_type = toStr(payload.landing_page_type)
 
   return fields
 }

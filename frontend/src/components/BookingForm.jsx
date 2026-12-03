@@ -3,7 +3,7 @@ import Sidebar from './Sidebar'
 import StepContent from './StepContent'
 import { getPresetWorkshop } from '../constants/workshops'
 import { getAddonLookupByWorkshopId, applyAcAddonRule as withAcAddonRule } from '../constants/addons'
-import { QUOTE_PAGE_PATHS, AC_LANDING_PATH, getServiceByValue, deriveConversionFields } from '../constants/services'
+import { QUOTE_PAGE_PATHS, presetServiceForUrl, deriveConversionFields } from '../constants/services'
 import { noticeForPendingState } from '../constants/notices'
 import { brisbaneNow } from '../constants/bookingWindow'
 import {
@@ -190,12 +190,26 @@ function readPresetWorkshop() {
   return getPresetWorkshop(new URLSearchParams(window.location.search).get('workshop'))
 }
 
+/** The service the embedding paid landing page advertises (from parent_url), or null. */
+function readPresetService() {
+  if (typeof window === 'undefined') return null
+  return presetServiceForUrl(new URLSearchParams(window.location.search).get('parent_url'))
+}
+
 export default function BookingForm({ isVip = false }) {
   // With a preset workshop the customer skips the workshop step and starts on
   // Service; they can still go back and switch workshop if they want to.
   const [presetWorkshop] = useState(readPresetWorkshop)
+  // A paid landing page preselects the service it advertises (aircon pages →
+  // Air Conditioning Service, car-service pages → General Service). Set from the
+  // first render and kept on "make another booking"; the customer can still change it.
+  const [presetService] = useState(readPresetService)
   const firstStep = presetWorkshop ? 1 : 0
-  const freshBookingData = () => (presetWorkshop ? { ...initialBookingData, workshop: presetWorkshop } : initialBookingData)
+  const freshBookingData = () => ({
+    ...initialBookingData,
+    ...(presetWorkshop ? { workshop: presetWorkshop } : {}),
+    ...(presetService ? { service: presetService } : {}),
+  })
   const [currentStep, setCurrentStep] = useState(firstStep)
   const [bookingData, setBookingData] = useState(freshBookingData)
   const [submitting, setSubmitting] = useState(false)
@@ -239,14 +253,9 @@ export default function BookingForm({ isVip = false }) {
       const searchParams = new URLSearchParams(window.location.search);
       const pUrl = searchParams.get('parent_url') || '';
       setParentUrl(pUrl);
-      // Paid AC landing page → preselect the standalone Car Air Conditioning Service
-      // (so the AC purchase is the booked service, not a generic one).
-      if (pUrl.includes(AC_LANDING_PATH)) {
-        const ac = getServiceByValue('air_conditioning_service');
-        if (ac) setBookingData((prev) => (prev.service ? prev : { ...prev, service: ac }));
-      }
       const utmKeys = [
-        'utm_source','utm_medium','utm_campaign','utm_content','utm_ad','utm_term','matchtype','utm_device','utm_GeoLoc','utm_placement','utm_network','utm_campaign_id','utm_adgroupid','ad_id'
+        'utm_source','utm_medium','utm_campaign','utm_content','utm_ad','utm_term','matchtype','utm_device','utm_GeoLoc','utm_placement','utm_network','utm_campaign_id','utm_adgroupid','ad_id',
+        'gclid','gbraid','wbraid'
       ];
       const paramsObj = /** @type {Record<string, string>} */ ({});
       utmKeys.forEach((key) => {
@@ -436,6 +445,8 @@ export default function BookingForm({ isVip = false }) {
       is_flexible: bookingData.isFlexible || false,
       page_url: pageUrl,
       parent_page_url: parentPageUrl,
+      booking_entry_point: bookingEntryPoint,
+      landing_page_type: landingPageType,
       idempotency_key: idempotencyKeyRef.current,
       ...(isVip ? { vip_number: carDetails.vipNumber?.trim() || '' } : {}),
       ...utmParams,

@@ -6,24 +6,77 @@
 
 /** Paid landing-page paths. A parent_url containing one → booking_entry_point=paid_landing. */
 export const QUOTE_PAGE_PATHS = [
-  '/spring-service-hendra-g/',
   '/pre-purchase-new/',
-  '/spring-service-woolloongabba-g/',
   '/roadworthy-certificate-brisbane/',
   '/european-car-service-brisbane/',
   '/logbook-service-brisbane/',
   '/ac-service-new-brisbane/',
   '/car-mechanic-service-brisbane/',
+  '/car-service-hendra-g/',
+  '/car-service-woolloongabba-g/',
+  '/aircon-service-hendra-g/',
+  '/aircon-service-woolloongabba-g/',
 ]
 
-/** The AC paid landing page path (preselects the AC service). */
-export const AC_LANDING_PATH = '/ac-service-new-brisbane/'
+/** Paid air-conditioning landing pages: each preselects the Air Conditioning Service. */
+export const AC_LANDING_PATHS = [
+  '/ac-service-new-brisbane/',
+  '/aircon-service-hendra-g/',
+  '/aircon-service-woolloongabba-g/',
+]
 
-/** @typedef {{ id:number, value:string, name:string, image:string, badge?:string, priceLabel?:string, note?:string }} Service */
+/** @param {string} parentUrl */
+export function isAcLandingUrl(parentUrl) {
+  const url = String(parentUrl || '')
+  return AC_LANDING_PATHS.some((p) => url.includes(p))
+}
+
+/** Paid general-service landing pages: each preselects General Service. */
+export const GENERAL_SERVICE_LANDING_PATHS = [
+  '/car-service-hendra-g/',
+  '/car-service-woolloongabba-g/',
+]
+
+/**
+ * The service a paid landing page advertises, so the form opens with it selected
+ * (the customer can still pick another). Null for any other page.
+ * @param {string | null | undefined} parentUrl
+ * @returns {Service | null}
+ */
+export function presetServiceForUrl(parentUrl) {
+  const url = String(parentUrl || '')
+  if (!url) return null
+  if (isAcLandingUrl(url)) return getServiceByValue('air_conditioning_service') || null
+  if (GENERAL_SERVICE_LANDING_PATHS.some((p) => url.includes(p))) return getServiceByValue('general_service') || null
+  return null
+}
+
+/**
+ * Indicative price shown with a service. The engine's oil capacity isn't known when
+ * booking, so both tiers are shown and the price is confirmed before servicing —
+ * never presented as a confirmed total.
+ * @typedef {{ headline:string, tiers:{ label:string, price:string }[], note:string }} PriceGuide
+ */
+
+/** @typedef {{ id:number, value:string, name:string, image:string, badge?:string, priceGuide?:PriceGuide }} Service */
 
 /** @type {Service[]} */
 export const SERVICES = [
-  { id: 1, value: 'general_service', name: 'General Service', badge: 'Most booked', image: './svc-general.png' },
+  {
+    id: 1,
+    value: 'general_service',
+    name: 'General Service',
+    badge: 'Most booked',
+    image: './svc-general.png',
+    priceGuide: {
+      headline: 'From $249 incl. GST',
+      tiers: [
+        { label: 'Up to 5 litres of engine oil', price: '$249' },
+        { label: 'More than 5 litres', price: '$299' },
+      ],
+      note: "We'll confirm your price before servicing.",
+    },
+  },
   { id: 2, value: 'vehicle_repair', name: 'Vehicle repair', image: './svc-vehicle-repair.png' },
   { id: 3, value: 'roadworthy_certificate', name: 'Roadworthy certificate', image: './svc-roadworthy.png' },
   { id: 4, value: 'pre_purchase_inspection', name: 'Pre purchase inspection', image: './svc-prepurchase.png' },

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SERVICES, QUOTE_PAGE_PATHS, AC_LANDING_PATH, getServiceByValue, deriveConversionFields } from './services.js'
+import { SERVICES, QUOTE_PAGE_PATHS, AC_LANDING_PATHS, isAcLandingUrl, presetServiceForUrl, getServiceByValue, deriveConversionFields } from './services.js'
 import { HENDRA_ADDONS, GABBA_ADDONS } from './addons.js'
 
 const AC = getServiceByValue('air_conditioning_service')
@@ -11,15 +11,45 @@ test('AC is a top-level service (shared list → available at both workshops)', 
   assert.equal(AC.value, 'air_conditioning_service')
 })
 
-test('the form carries NO price or price-note (landing page owns them)', () => {
+test('only General Service carries a price guide; AC price stays on the landing page', () => {
   for (const s of SERVICES) {
-    assert.equal('priceLabel' in s, false, `${s.value} must not carry a price on the form`)
-    assert.equal('note' in s, false, `${s.value} must not carry a price-note on the form`)
+    assert.equal('priceLabel' in s, false, `${s.value} must not carry a single price label`)
+    if (s.value !== 'general_service') assert.equal('priceGuide' in s, false, `${s.value} must not carry a price`)
   }
 })
 
-test('AC landing path is a recognised paid path', () => {
-  assert.ok(QUOTE_PAGE_PATHS.includes(AC_LANDING_PATH))
+test('General Service shows both oil tiers and is never a confirmed total', () => {
+  const g = getServiceByValue('general_service').priceGuide
+  assert.equal(g.headline, 'From $249 incl. GST')
+  assert.deepEqual(g.tiers, [
+    { label: 'Up to 5 litres of engine oil', price: '$249' },
+    { label: 'More than 5 litres', price: '$299' },
+  ])
+  assert.match(g.note, /confirm your price before servicing/)
+})
+
+test('every AC landing path is a recognised paid path', () => {
+  for (const p of AC_LANDING_PATHS) assert.ok(QUOTE_PAGE_PATHS.includes(p), p)
+})
+
+test('new Google Ads landing pages → paid_landing with the right page', () => {
+  for (const p of ['/car-service-hendra-g/', '/car-service-woolloongabba-g/', '/aircon-service-hendra-g/', '/aircon-service-woolloongabba-g/']) {
+    const r = deriveConversionFields({ parentUrl: `https://car-one.com.au${p}?utm_source=google&gclid=abc`, service: AC })
+    assert.equal(r.bookingEntryPoint, 'paid_landing', p)
+    assert.equal(r.landingPageType, p)
+  }
+})
+
+test('aircon pages preselect AC; car-service pages do not', () => {
+  assert.equal(isAcLandingUrl('https://car-one.com.au/aircon-service-hendra-g/'), true)
+  assert.equal(isAcLandingUrl('https://car-one.com.au/aircon-service-woolloongabba-g/?utm_source=google'), true)
+  assert.equal(isAcLandingUrl('https://car-one.com.au/ac-service-new-brisbane/'), true)
+  assert.equal(isAcLandingUrl('https://car-one.com.au/car-service-hendra-g/'), false)
+  assert.equal(isAcLandingUrl(''), false)
+})
+
+test('removed spring-service pages (404) are no longer paid paths', () => {
+  assert.equal(QUOTE_PAGE_PATHS.some((p) => p.includes('spring-service')), false)
 })
 
 test('AC paid-LP classification → paid_landing + /ac-service-new-brisbane/ + air_conditioning_service', () => {
@@ -41,7 +71,7 @@ test('no parent url → direct', () => {
 })
 
 test('derived conversion fields contain NO PII keys', () => {
-  const r = deriveConversionFields({ parentUrl: AC_LANDING_PATH, service: AC })
+  const r = deriveConversionFields({ parentUrl: AC_LANDING_PATHS[0], service: AC })
   for (const k of ['name', 'email', 'phone', 'registration', 'registration_number', 'vin', 'address']) {
     assert.equal(k in r, false)
   }
@@ -57,4 +87,23 @@ test('obsolete "A/C re-gas & full service" / "AC Regas" add-on removed from BOTH
 test('distinct AC cleaning products are retained (not the removed re-gas service)', () => {
   assert.ok(HENDRA_ADDONS.some((a) => /clean & deodoriser/i.test(a.name)))
   assert.ok(GABBA_ADDONS.some((a) => /cabin filter/i.test(a.name)))
+})
+
+test('each paid landing page preselects the service it advertises', () => {
+  const cases = {
+    'https://car-one.com.au/aircon-service-hendra-g/?utm_source=google&gclid=x': 'air_conditioning_service',
+    'https://car-one.com.au/aircon-service-woolloongabba-g/': 'air_conditioning_service',
+    'https://car-one.com.au/ac-service-new-brisbane/': 'air_conditioning_service',
+    'https://car-one.com.au/car-service-hendra-g/?utm_source=google': 'general_service',
+    'https://car-one.com.au/car-service-woolloongabba-g/': 'general_service',
+  }
+  for (const [url, value] of Object.entries(cases)) {
+    assert.equal(presetServiceForUrl(url)?.value, value, url)
+  }
+})
+
+test('other pages preselect nothing', () => {
+  for (const url of ['', null, undefined, 'https://car-one.com.au/', 'https://car-one.com.au/roadworthy-certificate-brisbane/']) {
+    assert.equal(presetServiceForUrl(url), null, String(url))
+  }
 })

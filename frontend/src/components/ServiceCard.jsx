@@ -112,6 +112,17 @@ export default function ServiceCard({
                     </h3>
                     {!isCompact && serviceRating && <span className="text-xs sm:text-sm"> ⭐ {serviceRating}</span>}
                 </div>
+                {isService && service?.priceGuide && (
+                  <div className="mt-1 font-display">
+                    <p className="text-[13px] sm:text-sm font-semibold text-[rgba(255,77,36,1)] leading-tight">{service.priceGuide.headline}</p>
+                    <ul className="mt-0.5 text-[11px] sm:text-xs text-gray-600 leading-snug">
+                      {service.priceGuide.tiers.map((/** @type {{ label: string, price: string }} */ t) => (
+                        <li key={t.label}>{t.label}: <span className="font-medium text-[#111]">{t.price}</span></li>
+                      ))}
+                    </ul>
+                    <p className="mt-0.5 text-[11px] sm:text-xs text-gray-500 leading-snug">{service.priceGuide.note}</p>
+                  </div>
+                )}
                                                                 {!isCompact && serviceAddress && (
                   <p
                     className={`${isWorkshop ? 'flex items-start gap-1.5 text-[13px] sm:text-base leading-[1.45] line-clamp-1 mt-1 font-display text-[#111] pointer-events-none' : 'flex items-start gap-1.5 text-xs sm:text-sm line-clamp-2 text-gray-600'} mb-1 break-words`}

@@ -50,7 +50,8 @@
     var parentUrl = encodeURIComponent(window.location.href);
     var sep = baseUrl.includes('?') ? '&' : '?';
     var utmParams = [
-      'utm_source','utm_medium','utm_campaign','utm_content','utm_ad','utm_term','matchtype','utm_device','utm_GeoLoc','utm_placement','utm_network','utm_campaign_id','utm_adgroupid','ad_id'
+      'utm_source','utm_medium','utm_campaign','utm_content','utm_ad','utm_term','matchtype','utm_device','utm_GeoLoc','utm_placement','utm_network','utm_campaign_id','utm_adgroupid','ad_id',
+      'gclid','gbraid','wbraid'
     ];
     var searchParams = new URLSearchParams(window.location.search);
     var utmString = utmParams

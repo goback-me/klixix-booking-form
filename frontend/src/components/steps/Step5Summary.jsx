@@ -1,5 +1,6 @@
 import { BadgeCheck, CalendarDays, CalendarPlus, Car, Clock3, MapPin, Navigation, User, Wrench } from 'lucide-react'
 import { selectedAddons } from '../../constants/addons'
+import { getServiceByValue } from '../../constants/services'
 import { brisbaneNow } from '../../constants/bookingWindow'
 import { useEffect } from 'preact/hooks'
 
@@ -66,6 +67,8 @@ export default function Step5Summary({ bookingData, isVip = false }) {
   const dirUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(workshopAddress)}`
   const calUrl = calendarUrl({ dateStr: date, timeStr: time, title: `CarOne Automotive — ${service?.name || 'Service'}`, address: workshopAddress })
   const isSameDay = Boolean(date) && date === brisbaneNow().ymd
+  // Indicative price (both tiers + "we'll confirm"), never a confirmed total.
+  const priceGuide = getServiceByValue(service?.value)?.priceGuide
 
   useEffect(() => {
     document.body.style.overflow = 'hidden'
@@ -155,6 +158,18 @@ export default function Step5Summary({ bookingData, isVip = false }) {
                 <span className="text-gray-500 shrink-0">Service type</span>
                 <span className="text-gray-900 font-medium text-right">{service?.name || 'Not selected'}</span>
               </div>
+              {priceGuide && (
+                <div className="flex justify-between gap-3">
+                  <span className="text-gray-500 shrink-0">Price guide</span>
+                  <span className="text-gray-900 text-right min-w-0">
+                    <span className="block font-medium">{priceGuide.headline}</span>
+                    {priceGuide.tiers.map((t) => (
+                      <span key={t.label} className="block text-xs text-gray-600">{t.label}: {t.price}</span>
+                    ))}
+                    <span className="block text-xs text-gray-500">{priceGuide.note}</span>
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between gap-3">
                 <span className="text-gray-500 shrink-0">Add-ons</span>
                 <span className="text-gray-900 font-medium text-right min-w-0 break-words">{addonsLabel}</span>
