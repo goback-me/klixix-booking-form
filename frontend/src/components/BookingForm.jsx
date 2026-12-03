@@ -204,7 +204,10 @@ export default function BookingForm({ isVip = false }) {
   // Air Conditioning Service, car-service pages → General Service). Set from the
   // first render and kept on "make another booking"; the customer can still change it.
   const [presetService] = useState(readPresetService)
-  const firstStep = presetWorkshop ? 1 : 0
+  // Steps: 0 Workshop, 1 Service, 2 Date & time. A preset workshop skips step 0; a
+  // landing-page preset service also skips step 1, so the customer starts on Date &
+  // time (Back still takes them to Service if they want to change it).
+  const firstStep = presetWorkshop ? (presetService ? 2 : 1) : 0
   const freshBookingData = () => ({
     ...initialBookingData,
     ...(presetWorkshop ? { workshop: presetWorkshop } : {}),
@@ -316,6 +319,16 @@ export default function BookingForm({ isVip = false }) {
     .map((isCompleted, index) => (isCompleted ? index : -1))
     .filter((index) => index >= 0)
 
+  /**
+   * The step after `step`. Leaving Workshop skips Service while the landing page's
+   * preset service is still the selected one (the customer never has to see it).
+   * @param {number} step
+   * @param {BookingData} data
+   */
+  const stepAfter = (step, data) => (
+    step === 0 && presetService && data.service?.id === presetService.id ? 2 : step + 1
+  )
+
   const nextStep = () => {
     /** @type {ValidationError | null} */
     const error = validateStep(currentStep, bookingData, isVip)
@@ -325,7 +338,7 @@ export default function BookingForm({ isVip = false }) {
     }
     setValidationError(null)
     setSubmitError('')
-    setCurrentStep((prev) => Math.min(prev + 1, steps.length - 1))
+    setCurrentStep((prev) => Math.min(stepAfter(prev, bookingData), steps.length - 1))
   }
 
   /**
@@ -333,12 +346,13 @@ export default function BookingForm({ isVip = false }) {
    * @param {BookingData[keyof BookingData]} value
    */
   const autoAdvanceWithSelection = (key, value) => {
+    const nextData = applySelection(bookingData, key, value)
     setBookingData((prev) => applySelection(prev, key, value))
     setValidationError(null)
     // Delay auto-advance to Step 2 to allow prefetch to complete
     const delay = key === 'service' ? 350 : 0
     setTimeout(() => {
-      setCurrentStep((prev) => Math.min(prev + 1, steps.length - 1))
+      setCurrentStep((prev) => Math.min(stepAfter(prev, nextData), steps.length - 1))
     }, delay)
   }
 
