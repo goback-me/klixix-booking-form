@@ -94,8 +94,6 @@ test('each paid landing page preselects the service it advertises', () => {
     'https://car-one.com.au/aircon-service-hendra-g/?utm_source=google&gclid=x': 'air_conditioning_service',
     'https://car-one.com.au/aircon-service-woolloongabba-g/': 'air_conditioning_service',
     'https://car-one.com.au/ac-service-new-brisbane/': 'air_conditioning_service',
-    'https://car-one.com.au/car-service-hendra-g/?utm_source=google': 'general_service',
-    'https://car-one.com.au/car-service-woolloongabba-g/': 'general_service',
     'https://car-one.com.au/roadworthy-certificate-hendra-g/?utm_source=google': 'roadworthy_certificate',
     'https://car-one.com.au/roadworthy-certificate-woolloongabba-g/': 'roadworthy_certificate',
   }
@@ -104,8 +102,9 @@ test('each paid landing page preselects the service it advertises', () => {
   }
 })
 
-test('other pages preselect nothing', () => {
-  for (const url of ['', null, undefined, 'https://car-one.com.au/', 'https://car-one.com.au/roadworthy-certificate-brisbane/']) {
+test('other pages preselect nothing (incl. the car-service paid pages)', () => {
+  for (const url of ['', null, undefined, 'https://car-one.com.au/',
+    'https://car-one.com.au/car-service-hendra-g/?utm_source=google', 'https://car-one.com.au/car-service-woolloongabba-g/', 'https://car-one.com.au/roadworthy-certificate-brisbane/']) {
     assert.equal(presetServiceForUrl(url), null, String(url))
   }
 })
