@@ -16,6 +16,8 @@ export const QUOTE_PAGE_PATHS = [
   '/car-service-woolloongabba-g/',
   '/aircon-service-hendra-g/',
   '/aircon-service-woolloongabba-g/',
+  '/roadworthy-certificate-hendra-g/',
+  '/roadworthy-certificate-woolloongabba-g/',
 ]
 
 /** Paid air-conditioning landing pages: each preselects the Air Conditioning Service. */
@@ -37,6 +39,12 @@ export const GENERAL_SERVICE_LANDING_PATHS = [
   '/car-service-woolloongabba-g/',
 ]
 
+/** Paid roadworthy landing pages: each preselects Roadworthy certificate. */
+export const ROADWORTHY_LANDING_PATHS = [
+  '/roadworthy-certificate-hendra-g/',
+  '/roadworthy-certificate-woolloongabba-g/',
+]
+
 /**
  * The service a paid landing page advertises, so the form opens with it selected
  * (the customer can still pick another). Null for any other page.
@@ -48,6 +56,7 @@ export function presetServiceForUrl(parentUrl) {
   if (!url) return null
   if (isAcLandingUrl(url)) return getServiceByValue('air_conditioning_service') || null
   if (GENERAL_SERVICE_LANDING_PATHS.some((p) => url.includes(p))) return getServiceByValue('general_service') || null
+  if (ROADWORTHY_LANDING_PATHS.some((p) => url.includes(p))) return getServiceByValue('roadworthy_certificate') || null
   return null
 }
 

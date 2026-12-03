@@ -33,7 +33,7 @@ test('every AC landing path is a recognised paid path', () => {
 })
 
 test('new Google Ads landing pages → paid_landing with the right page', () => {
-  for (const p of ['/car-service-hendra-g/', '/car-service-woolloongabba-g/', '/aircon-service-hendra-g/', '/aircon-service-woolloongabba-g/']) {
+  for (const p of ['/car-service-hendra-g/', '/car-service-woolloongabba-g/', '/aircon-service-hendra-g/', '/aircon-service-woolloongabba-g/', '/roadworthy-certificate-hendra-g/', '/roadworthy-certificate-woolloongabba-g/']) {
     const r = deriveConversionFields({ parentUrl: `https://car-one.com.au${p}?utm_source=google&gclid=abc`, service: AC })
     assert.equal(r.bookingEntryPoint, 'paid_landing', p)
     assert.equal(r.landingPageType, p)
@@ -96,6 +96,8 @@ test('each paid landing page preselects the service it advertises', () => {
     'https://car-one.com.au/ac-service-new-brisbane/': 'air_conditioning_service',
     'https://car-one.com.au/car-service-hendra-g/?utm_source=google': 'general_service',
     'https://car-one.com.au/car-service-woolloongabba-g/': 'general_service',
+    'https://car-one.com.au/roadworthy-certificate-hendra-g/?utm_source=google': 'roadworthy_certificate',
+    'https://car-one.com.au/roadworthy-certificate-woolloongabba-g/': 'roadworthy_certificate',
   }
   for (const [url, value] of Object.entries(cases)) {
     assert.equal(presetServiceForUrl(url)?.value, value, url)
